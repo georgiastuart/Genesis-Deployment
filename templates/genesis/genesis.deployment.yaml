@@ -19,8 +19,14 @@ spec:
     metadata:
       labels:
         app: genesis
-      {{- with .Values.extra_annotations }}
       annotations:
+        # Roll the pod when the nginx sidecar's server config changes:
+        # the ConfigMap is mounted via subPath, so kubelet never updates
+        # the file in place, and nginx only re-reads its config on
+        # restart. Without this, sidecar config fixes would not take
+        # effect until some other change restarted the pod.
+        checksum/genesis-nginx: {{ .Files.Get "files/genesis/nginx.conf" | sha256sum }}
+      {{- with .Values.extra_annotations }}
         {{- toYaml . | nindent 8 }}
       {{- end }}
     spec:
@@ -103,13 +109,14 @@ spec:
         {{- if .Values.nginx.enabled }}
         # Authentication endpoint: nginx sidecar. Serves
         # /api/auth-service/<name>/ (any <name>) for external-auth edges
-        # (ingress-nginx auth-url): it checks the session against Genesis's
-        # auth-service endpoint (genesis.<namespace>.svc.cluster.local:3000)
-        # and answers 302 to the original location on success, 401
-        # otherwise — normalizing Genesis's login redirect, which
-        # auth_request-style edges would treat as a pass. Server config:
-        # files/genesis/nginx.conf, templated into the genesis-nginx
-        # ConfigMap.
+        # (Envoy Gateway extAuth, ingress-nginx auth-url): it checks the
+        # session against Genesis's auth-service endpoint
+        # (genesis.<namespace>.svc.cluster.local:3000) and answers 2xx on
+        # success / 401 otherwise — 2xx is the only status every
+        # auth_request-style edge treats as a pass (a 3xx is a redirect to
+        # the browser for Envoy extAuth and a pass for ingress-nginx).
+        # Server config: files/genesis/nginx.conf, templated into the
+        # genesis-nginx ConfigMap.
         - name: nginx
           image: "{{ .Values.nginx.image.registry }}/{{ .Values.nginx.image.repository }}:{{ .Values.nginx.image.tag }}"
           imagePullPolicy: {{ .Values.pull_policy }}

@@ -8,12 +8,13 @@ pull_policy: Always                         # Pull policy to use for the Genesis
 env: {}                                     # Environment variables to set for the Genesis server
 
 # Authentication endpoint — an nginx sidecar in the genesis pod that fronts
-# Genesis's auth-service endpoint for external-auth edges (ingress-nginx
-# auth-url): it accepts /api/auth-service/<name>/ for an arbitrary <name>,
-# checks the session against genesis.<namespace>.svc.cluster.local:3000 and
-# answers 302 to the original location on success / 401 otherwise
-# (normalizing Genesis's login redirect, which auth_request-style edges
-# would treat as a pass). Server config: files/genesis/nginx.conf
+# Genesis's auth-service endpoint for external-auth edges (Envoy Gateway
+# extAuth, ingress-nginx auth-url): it accepts /api/auth-service/<name>/
+# for an arbitrary <name>, checks the session against
+# genesis.<namespace>.svc.cluster.local:3000 and answers 2xx on success /
+# 401 otherwise — 2xx is the only status every auth_request-style edge
+# treats as a pass (a 3xx is a redirect to the browser for Envoy extAuth
+# and a pass for ingress-nginx). Server config: files/genesis/nginx.conf
 # (templated into the genesis-nginx ConfigMap); see
 # templates/genesis/genesis-nginx.configmap.yaml.
 nginx:

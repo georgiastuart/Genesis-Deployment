@@ -111,7 +111,7 @@ spec:
         # /api/auth-service/<name>/ (any <name>) for external-auth edges
         # (Envoy Gateway extAuth, ingress-nginx auth-url): it checks the
         # session against Genesis's auth-service endpoint
-        # (genesis.<namespace>.svc.cluster.local:3000) and answers 2xx on
+        # (the genesis container in this same pod, 127.0.0.1:3000) and answers 2xx on
         # success / 401 otherwise — 2xx is the only status every
         # auth_request-style edge treats as a pass (a 3xx is a redirect to
         # the browser for Envoy extAuth and a pass for ingress-nginx).
